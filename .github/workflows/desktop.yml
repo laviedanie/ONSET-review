@@ -9,6 +9,11 @@ name: desktop
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish the two archives as a GitHub release"
+        type: boolean
+        default: true
   push:
     tags: ["clinician-v*"]
 
@@ -94,8 +99,28 @@ jobs:
             onset-hfo/self-test-${{ matrix.name }}.png
           compression-level: 0
 
-      - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/clinician-v')
-        uses: softprops/action-gh-release@v2
+  release:
+    # One release with both archives, after both builds (and their
+    # self-tests) have passed. A tag push names it after the tag; a manual
+    # run names it clinician-build-<run number>.
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/clinician-v') || inputs.release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
         with:
-          files: onset-hfo/Onset-Review-${{ matrix.name }}.zip
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('clinician-build-{0}', github.run_number) }}
+          name: Onset Review clinician build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            Standalone Onset Review (clinician build, RU / KK / EN).
+            Windows: Onset-Review-windows.zip, run "Onset Review.exe".
+            Mac (Apple silicon): Onset-Review-macos.zip, open "Onset Review.app" (first time: right-click, Open).
+            Research software, not a medical device. See README.md inside each archive.
+          files: |
+            dist/Onset-Review-windows.zip
+            dist/Onset-Review-macos.zip
