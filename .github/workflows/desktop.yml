@@ -28,7 +28,7 @@ jobs:
         include:
           - os: windows-latest
             name: windows
-          - os: macos-14          # Apple silicon
+          - os: macos-latest      # Apple silicon (macos-14 images are retired)
             name: macos
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
