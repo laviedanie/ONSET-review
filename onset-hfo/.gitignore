@@ -1,0 +1,10 @@
+artifacts/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# release artefacts from packaging/make-release.sh
+dist/

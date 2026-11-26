@@ -1,0 +1,13 @@
+{
+  "dataset": "ds003498",
+  "subject": "sub-01",
+  "session": "ses-interictalsleep",
+  "task": null,
+  "acq": null,
+  "run": "01",
+  "t_start": 0.0,
+  "t_stop": 60.0,
+  "sfreq": 2000.0,
+  "n_channels": 50,
+  "vhdr": "sub-01_ses-interictalsleep_run-01_ieeg.vhdr"
+}

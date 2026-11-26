@@ -1,0 +1,101 @@
+# Standalone Onset Review for other researchers: a Windows .exe and a macOS
+# .app, built by GitHub (a Windows program can only be built on Windows).
+#
+# Run it from the Actions tab ("desktop" → Run workflow), or push a tag such
+# as `clinician-v1`: then the two archives are also attached to a release.
+# Each build starts the frozen program once off screen (--self-test) and keeps
+# its screenshot, so a bundle that cannot open a recording is never published.
+name: desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["clinician-v*"]
+
+permissions:
+  contents: write          # only used to attach the archives to a tag's release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: macos-14          # Apple silicon
+            name: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: onset-hfo
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: onset-hfo/pyproject.toml
+
+      - name: Install the program and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[review]" edfio "pyinstaller==6.16.0"
+
+      - name: Build
+        run: python -m PyInstaller packaging/desktop/onset-review.spec --noconfirm --clean
+
+      - name: Self-test (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        env:
+          ONSET_HFO_HOME: ${{ runner.temp }}\onset-home
+        run: |
+          New-Item -ItemType Directory -Force $env:ONSET_HFO_HOME | Out-Null
+          $shot = Join-Path $env:RUNNER_TEMP "self-test-windows.png"
+          $p = Start-Process -FilePath "dist\Onset Review\Onset Review.exe" `
+                 -ArgumentList "--self-test", "`"$shot`"" -Wait -PassThru
+          Get-Content (Join-Path $env:ONSET_HFO_HOME "onset-review.log") -ErrorAction SilentlyContinue | Select-Object -Last 40
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $shot)) { throw "self-test failed ($($p.ExitCode))" }
+          Copy-Item $shot .
+
+      - name: Self-test (macOS)
+        if: matrix.name == 'macos'
+        env:
+          ONSET_HFO_HOME: ${{ runner.temp }}/onset-home
+        run: |
+          mkdir -p "$ONSET_HFO_HOME"
+          "dist/Onset Review.app/Contents/MacOS/Onset Review" --self-test "$PWD/self-test-macos.png"
+          test -f self-test-macos.png
+
+      - name: Package (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          Copy-Item packaging/desktop/README-researchers.md "dist/Onset Review/README.md"
+          Copy-Item LICENSE "dist/Onset Review/LICENSE.txt"
+          Compress-Archive -Path "dist/Onset Review" -DestinationPath Onset-Review-windows.zip
+
+      - name: Package (macOS)
+        if: matrix.name == 'macos'
+        run: |
+          mkdir pkg
+          cp -R "dist/Onset Review.app" pkg/
+          cp packaging/desktop/README-researchers.md pkg/README.md
+          cp LICENSE pkg/LICENSE.txt
+          ditto -c -k --sequesterRsrc pkg Onset-Review-macos.zip
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Onset-Review-${{ matrix.name }}
+          path: |
+            onset-hfo/Onset-Review-${{ matrix.name }}.zip
+            onset-hfo/self-test-${{ matrix.name }}.png
+          compression-level: 0
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/clinician-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: onset-hfo/Onset-Review-${{ matrix.name }}.zip

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Памятка Onset Review</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column; the annotated main screen is the centrepiece, steps follow in order. */
+:root{
+  --bg:#f6f7fb; --surface:#ffffff; --ink:#151a2d; --muted:#5b6275; --line:#e2e5ef;
+  --accent:#4f46e5; --accent-soft:#eceafe; --warn-bg:#fff6e5; --warn-ink:#7a4a00;
+  --badge-ink:#ffffff;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10121b; --surface:#191c28; --ink:#e8eaf3; --muted:#a3a9bd; --line:#2b3042;
+  --accent:#8b85ff; --accent-soft:#25234a; --warn-bg:#2d2412; --warn-ink:#f3c97a; --badge-ink:#10121b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10121b; --surface:#191c28; --ink:#e8eaf3; --muted:#a3a9bd; --line:#2b3042;
+  --accent:#8b85ff; --accent-soft:#25234a; --warn-bg:#2d2412; --warn-ink:#f3c97a; --badge-ink:#10121b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:12px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(1.6rem,3.4vw,2.2rem);line-height:1.15;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:1.3rem;margin:0;text-wrap:balance}
+p{margin:0;max-width:68ch}
+.lead{color:var(--muted);font-size:1.05rem}
+.langs{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.langs button{font:600 .9rem var(--sans);padding:8px 14px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.langs button[aria-pressed="true"]{background:var(--accent);color:var(--badge-ink)}
+.langs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.note{background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:10px 14px;font-size:.92rem;max-width:none}
+section{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.shot{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:100%}
+.shot img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:var(--accent);
+  color:var(--badge-ink);font:700 .8rem/26px var(--sans);text-align:center;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 20px;margin:0;padding:0;list-style:none}
+.legend li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;min-width:0}
+.legend b.n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--badge-ink);font-size:.8rem;
+  display:grid;place-items:center}
+.steps{display:flex;flex-direction:column;gap:18px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
+.step .txt{display:flex;flex-direction:column;gap:8px;min-width:0}
+.step .k{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.step ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.pair{display:flex;flex-direction:column;gap:10px}
+.new{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.new div{background:var(--accent-soft);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.new b{font-size:.98rem}
+.new span{color:var(--muted);font-size:.92rem}
+kbd{font:600 .82rem var(--sans);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--surface)}
+.find{width:100%;border-collapse:collapse;font-size:.95rem}
+.find th{text-align:left;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 10px 8px 0;border-bottom:1px solid var(--line)}
+.find td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.find td:first-child{width:42%;font-weight:500}
+.find tr:last-child td{border-bottom:0}
+.hint{color:var(--muted);font-size:.92rem}
+.keys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 20px}
+.keys li{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:baseline;min-width:0}
+@media (max-width:560px){.find td:first-child{width:auto}.find,.find tbody,.find tr,.find td{display:block}.find thead{display:none}.find td{border:0;padding:2px 0}.find tr{border-bottom:1px solid var(--line);padding:8px 0}}
+footer{color:var(--muted);font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+@media (max-width:760px){.step{grid-template-columns:1fr}.pin{width:20px;height:20px;font-size:.65rem;line-height:20px}}
+@media (prefers-reduced-motion:no-preference){.langs button{transition:background .15s}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="top">
+    <h1 data-t="title">Onset Review: памятка врача</h1>
+    <div class="langs" role="group" aria-label="Language">
+      <button id="l-ru" data-lang="ru" aria-pressed="true">RU</button>
+      <button id="l-kk" data-lang="kk" aria-pressed="false">ҚАЗ</button>
+      <button id="l-en" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+  <p class="lead" data-t="lead"></p>
+  <p class="note" data-t="disclaimer"></p>
+</header>
+
+<section>
+  <h2 data-t="main_h"></h2>
+  <div class="card">
+    <div class="shot">
+      <img src="img/review.jpg" alt="Main screen" width="1440" height="900">
+      <span class="pin" style="left:1.1%;top:5.9%">1</span>
+      <span class="pin" style="left:24.3%;top:5.9%">2</span>
+      <span class="pin" style="left:87.6%;top:5.9%">3</span>
+      <span class="pin" style="left:14.6%;top:27.6%">4</span>
+      <span class="pin" style="left:14.6%;top:34.3%">5</span>
+      <span class="pin" style="left:63.6%;top:26.3%">6</span>
+      <span class="pin" style="left:72.4%;top:19.4%">7</span>
+      <span class="pin" style="left:38.5%;top:62%">8</span>
+      <span class="pin" style="left:0.9%;top:15.6%">9</span>
+    </div>
+    <ul class="legend">
+      <li><b class="n">1</b><span data-t="p1"></span></li>
+      <li><b class="n">2</b><span data-t="p2"></span></li>
+      <li><b class="n">3</b><span data-t="p3"></span></li>
+      <li><b class="n">4</b><span data-t="p4"></span></li>
+      <li><b class="n">5</b><span data-t="p5"></span></li>
+      <li><b class="n">6</b><span data-t="p6"></span></li>
+      <li><b class="n">7</b><span data-t="p7"></span></li>
+      <li><b class="n">8</b><span data-t="p8"></span></li>
+      <li><b class="n">9</b><span data-t="p9"></span></li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="find_h"></h2>
+  <div class="card">
+    <table class="find">
+      <thead><tr><th data-t="find_want"></th><th data-t="find_where"></th></tr></thead>
+      <tbody data-t="find"></tbody>
+    </table>
+    <p class="hint" data-t="find_tip"></p>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="steps_h"></h2>
+  <div class="steps">
+    <div class="card step">
+      <div class="txt"><span class="k" data-t="s1k"></span><h2 data-t="s1h"></h2><ul data-t="s1"></ul></div>
+      <div class="pair">
+        <div class="shot"><img src="img/start.jpg" alt="Start" width="1100" height="360"></div>
+        <div class="shot"><img src="img/stretch.jpg" alt="Stretches" width="720" height="151"></div>
+      </div>
+    </div>
+    <div class="card step">
+      <div class="txt"><span class="k" data-t="s2k"></span><h2 data-t="s2h"></h2><ul data-t="s2"></ul></div>
+      <div class="shot"><img src="img/import.jpg" alt="Import" width="1000" height="800"></div>
+    </div>
+    <div class="card step">
+      <div class="txt"><span class="k" data-t="s3k"></span><h2 data-t="s3h"></h2><ul data-t="s3"></ul></div>
+      <div class="shot"><img src="img/contacts.jpg" alt="Contacts" width="1440" height="900"></div>
+    </div>
+    <div class="card step">
+      <div class="txt"><span class="k" data-t="s4k"></span><h2 data-t="s4h"></h2><ul data-t="s4"></ul></div>
+      <div class="pair">
+        <div class="shot"><img src="img/ictal.jpg" alt="Ictal onset" width="1440" height="900"></div>
+        <div class="shot"><img src="img/progression.jpg" alt="Progression" width="1440" height="900"></div>
+      </div>
+    </div>
+    <div class="card step">
+      <div class="txt"><span class="k" data-t="s5k"></span><h2 data-t="s5h"></h2><ul data-t="s5"></ul></div>
+      <div class="shot"><img src="img/report.jpg" alt="Report" width="1440" height="900"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="keys_h"></h2>
+  <div class="card">
+    <ul class="keys" data-t="keys"></ul>
+  </div>
+</section>
+
+<section>
+  <h2 data-t="new_h"></h2>
+  <div class="new" data-t="new"></div>
+</section>
+
+<footer>
+  <p data-t="f1"></p>
+  <p data-t="f2"></p>
+</footer>
+</div>
+
+<script>
+const K=k=>`<kbd>${k}</kbd>`;
+const T = {
+ru: {
+ find_h:"Где что найти",
+ find_want:"Хочу…", find_where:"Где",
+ find:[["Открыть файл ЭЭГ","Кнопка <b>Открыть запись</b> вверху слева"],
+  ["Узнать, выделяется ли канал","<b>Просмотр → Запись</b>: крупная строка вверху слева"],
+  ["Узнать время приступа","Красная строка <b>Приступ</b> над записью: время по часам и секунды от начала файла. Щёлкните время — запись перейдёт туда; на записи приступ закрашен красным"],
+  ["Отправить результат коллегам для сравнения","<b>Сохранить отчёт</b> → тип файла <b>Таблица для сравнения с коллегами (.xlsx)</b>"],
+  ["Увидеть время всех событий","<b>Просмотр</b>, справа вкладка <b>События</b>, колонка «Когда»"],
+  ["Перейти к событию на записи","Щёлкнуть строку в таблице — запись перейдёт туда сама"],
+  ["Отметить событие","Кнопки под таблицей или клавиши "+K("A")+" "+K("D")+" "+K("U")],
+  ["Не учитывать плохой контакт","Выбрать канал в <b>Рейтинге</b> → <b>Не учитывать</b>"],
+  ["Посмотреть, где электроды","<b>Просмотр → Контакты</b> (3D) или <b>Карта</b> (схема сверху)"],
+  ["Разобрать приступ","<b>Открыть случай</b> → шаг <b>Начало приступа</b>"],
+  ["Сохранить результат","Кнопка <b>Сохранить отчёт</b>"],
+  ["Спросить программу","<b>Ассистент</b> → кнопка <b>Что ты умеешь?</b>"],
+  ["Сменить язык","<b>Язык</b> справа вверху"],
+  ["Вернуть скрытые инструменты","<b>Вид → Режим врача</b> ("+K("Ctrl")+"+"+K("Shift")+"+"+K("K")+")"]],
+ find_tip:"Подсказка есть почти у каждой кнопки: задержите на ней курсор на секунду.",
+ keys_h:"Клавиши",
+ keys:[[K("A"),"событие настоящее"],[K("D"),"не настоящее (артефакт)"],[K("U"),"не уверен"],[K("N"),"пояснить одной фразой"],[K("Backspace"),"отменить решение"],[K("Пробел"),"следующее событие (просмотр событий)"],[K("←")+" "+K("→"),"назад / вперёд по записи"],[K("Home")+" "+K("End"),"на экран назад / вперёд"],[K("+")+" "+K("−"),"амплитуда больше / меньше"],[K("↑")+" "+K("↓"),"каналы выше / ниже"],[K("Ctrl")+"+"+K("Shift")+"+"+K("T"),"запись в отдельном окне"],[K("Ctrl")+"+"+K("Shift")+"+"+K("K"),"режим врача вкл/выкл"]],
+ title:"Onset Review: памятка врача",
+ lead:"Программа ищет на внутричерепной ЭЭГ высокочастотные осцилляции (HFO) и спайки, показывает, какие каналы выделяются, и где начинается приступ. Ниже — где что находится и как пройти от файла до отчёта.",
+ disclaimer:"Исследовательский инструмент, не медицинское изделие. Результаты не используются для клинических решений; решение принимает врач. Скриншоты сделаны на открытых обезличенных данных.",
+ main_h:"Главный экран",
+ p1:"<b>Открыть запись</b> — выбрать файл (EDF, Nihon Kohden и другие).",
+ p2:"<b>Сохранить отчёт</b> — сохранить результат в файл.",
+ p3:"<b>Язык</b> — русский, қазақша или English. Выбор запоминается.",
+ p4:"<b>Главный ответ</b>: выделяется ли канал, сколько событий в минуту и с каким интервалом.",
+ p5:"<b>Первое событие</b> — время по часам записи на ведущих каналах.",
+ p6:"<b>Рейтинг каналов</b>: место, частота в минуту, время первого события.",
+ p7:"<b>События</b> — список всех находок со временем «Когда»: часы записи и секунды от начала файла. Щелчок — переход к месту на записи.",
+ p8:"<b>Запись</b>: найденные события подсвечены. Ниже — полоса всего окна, по ней можно перейти в любое место.",
+ p9:"<b>Разделы</b>: Пациент (обзор и случай), Просмотр, Ассистент, Отчёт.",
+ steps_h:"От файла до отчёта",
+ s1k:"Шаг 1", s1h:"Открыть запись",
+ s1:["Нажмите <b>Открыть запись</b> вверху и выберите файл.","Если в файле несколько фрагментов с перерывами (так экспортирует Nihon Kohden), программа сама разрежет его на отдельные файлы — данные не меняются — и спросит, какой фрагмент открыть.","Имя пациента нигде не показывается: запись называется кодом <b>study-…</b>."],
+ s2k:"Шаг 2", s2h:"Проверить каналы",
+ s2:["Клинические программы часто помечают все каналы как скальповую ЭЭГ. Укажите тип: <b>глубинный электрод (SEEG)</b> или <b>сетка/полоска (ECoG)</b>.","ЭКГ, триггеры и служебные каналы отметьте <b>Другое, не анализируется</b>.","Частота сети — <b>50 Гц</b>. Нажмите <b>Открыть</b>."],
+ s3k:"Шаг 3", s3h:"Прочитать результат",
+ s3:["На вкладке <b>Запись</b> — главный ответ, рейтинг и сама запись (схема выше).","<b>Контакты</b> и <b>Карта</b> показывают, на каких электродах находки. Без файла координат расположение схематичное, это не анатомия пациента.","Вы можете отметить событие: <b>Настоящее / Не настоящее / Не уверен</b>, контакт: <b>Учесть / Не учитывать</b>."],
+ s4k:"Шаг 4", s4h:"Анализ приступа",
+ s4:["<b>Открыть случай</b> или <b>Файл → Новый случай пациента</b>, затем добавьте записи. Метка «Onset» из файла сама становится началом приступа.","Шаг <b>Начало приступа → Анализ приступов</b> считает индекс эпилептогенности для каждого канала.","Под таблицей — для каждого приступа: отмеченное начало и каналы, изменившиеся первыми, по часам записи. На вкладке <b>Распространение</b> — порядок и время каждого канала."],
+ s5k:"Шаг 5", s5h:"Отчёт",
+ s5:["В разделе <b>Отчёт</b> — предпросмотр. Заключение можно написать своими словами.","<b>Сохранить отчёт</b> — файл Markdown или веб-страница. Текст самого отчёта пока на английском."],
+ new_h:"Что изменилось в этой версии",
+ new:[["Время каждой находки","часы записи и секунды от начала файла"],["Время приступа по каналам","какой канал изменился первым и когда"],["Файлы с перерывами (EDF+D)","разрезаются автоматически, время верное"],["Режим врача","исследовательские вкладки и технические настройки скрыты, ничего не удалено"],["Три языка","меню, кнопки, подсказки, ассистент, карта и случай"],["Инструкция из программы","кнопка «Инструкция» открывает эту памятку без интернета"],["Аккуратнее на ноутбуке","панели «Контакты», «Карта» и «Ассистент» переносят кнопки на вторую строку, а не обрезают их"]],
+ f1:"Всё скрытое не удалено: снимите галочку <b>Вид → Режим врача</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>), чтобы увидеть исследовательские инструменты.",
+ f2:"Данные пациента обрабатываются только на этом компьютере и никуда не отправляются. Перевод на казахский нужно проверить носителю языка."
+},
+kk: {
+ find_h:"Не қайда",
+ find_want:"Маған керек…", find_where:"Қайда",
+ find:[["ЭЭГ файлын ашу","Жоғарғы сол жақтағы <b>Жазбаны ашу</b> батырмасы"],
+  ["Арна ерекшеленетінін білу","<b>Қарау → Жазба</b>: жоғарғы сол жақтағы ірі жол"],
+  ["Ұстама уақытын білу","Жазба үстіндегі қызыл <b>Ұстама</b> жолы: сағат бойынша уақыт және файл басынан секундтар. Уақытты басыңыз — жазба сонда өтеді; жазбада ұстама қызылмен боялған"],
+  ["Нәтижені әріптестерге салыстыруға жіберу","<b>Есепті сақтау</b> → файл түрі <b>Әріптестермен салыстыру кестесі (.xlsx)</b>"],
+  ["Барлық оқиғалардың уақытын көру","<b>Қарау</b>, оң жақта <b>Оқиғалар</b> қойындысы, «Қашан» бағаны"],
+  ["Жазбада оқиғаға өту","Кестедегі жолды басыңыз — жазба өзі сонда өтеді"],
+  ["Оқиғаны белгілеу","Кесте астындағы батырмалар немесе "+K("A")+" "+K("D")+" "+K("U")+" пернелері"],
+  ["Нашар контактіні есепке алмау","<b>Рейтингте</b> арнаны таңдап → <b>Елемеу</b>"],
+  ["Электродтар қайда екенін көру","<b>Қарау → Контактілер</b> (3D) немесе <b>Карта</b> (жоғарыдан сызба)"],
+  ["Ұстаманы талдау","<b>Істі ашу</b> → <b>Ұстаманың басталуы</b> қадамы"],
+  ["Нәтижені сақтау","<b>Есепті сақтау</b> батырмасы"],
+  ["Бағдарламадан сұрау","<b>Көмекші</b> → <b>Сен не істей аласың?</b> батырмасы"],
+  ["Тілді ауыстыру","Жоғарғы оң жақтағы <b>Тіл</b>"],
+  ["Жасырылған құралдарды қайтару","<b>Көрініс → Дәрігер режимі</b> ("+K("Ctrl")+"+"+K("Shift")+"+"+K("K")+")"]],
+ find_tip:"Әр батырманың дерлік кеңесі бар: курсорды үстінде бір секунд ұстаңыз.",
+ keys_h:"Пернелер",
+ keys:[[K("A"),"оқиға нақты"],[K("D"),"нақты емес (артефакт)"],[K("U"),"сенімсіз"],[K("N"),"бір сөйлеммен түсіндіру"],[K("Backspace"),"шешімді қайтару"],[K("Бос орын"),"келесі оқиға (оқиғаларды қарау)"],[K("←")+" "+K("→"),"жазба бойынша артқа / алға"],[K("Home")+" "+K("End"),"бір экран артқа / алға"],[K("+")+" "+K("−"),"амплитуда үлкен / кіші"],[K("↑")+" "+K("↓"),"арналар жоғары / төмен"],[K("Ctrl")+"+"+K("Shift")+"+"+K("T"),"жазба бөлек терезеде"],[K("Ctrl")+"+"+K("Shift")+"+"+K("K"),"дәрігер режимі қосу/өшіру"]],
+ title:"Onset Review: дәрігерге арналған жаднама",
+ lead:"Бағдарлама бассүйекішілік ЭЭГ-дан жоғары жиілікті осцилляцияларды (HFO) және спайктарды іздейді, қай арналар ерекшеленетінін және ұстаманың қай жерден басталатынын көрсетеді. Төменде — не қайда орналасқаны және файлдан есепке дейінгі жол.",
+ disclaimer:"Зерттеу құралы, медициналық бұйым емес. Нәтижелер клиникалық шешімдерге қолданылмайды; шешімді дәрігер қабылдайды. Скриншоттар ашық иесіздендірілген деректерде жасалған.",
+ main_h:"Негізгі экран",
+ p1:"<b>Жазбаны ашу</b> — файлды таңдау (EDF, Nihon Kohden және басқалар).",
+ p2:"<b>Есепті сақтау</b> — нәтижені файлға сақтау.",
+ p3:"<b>Тіл</b> — орысша, қазақша немесе English. Таңдау есте сақталады.",
+ p4:"<b>Негізгі жауап</b>: арна ерекшеленеді ме, минутына қанша оқиға және қандай интервалмен.",
+ p5:"<b>Алғашқы оқиға</b> — жетекші арналардағы жазба сағаты бойынша уақыт.",
+ p6:"<b>Арналар рейтингі</b>: орны, минуттағы жиілік, алғашқы оқиға уақыты.",
+ p7:"<b>Оқиғалар</b> — барлық табылғандар «Қашан» уақытымен: жазба сағаты және файл басынан секундтар. Басқанда жазбадағы орынға өтеді.",
+ p8:"<b>Жазба</b>: табылған оқиғалар белгіленген. Төменде — бүкіл терезенің жолағы, кез келген орынға өтуге болады.",
+ p9:"<b>Бөлімдер</b>: Науқас (шолу және іс), Қарау, Көмекші, Есеп.",
+ steps_h:"Файлдан есепке дейін",
+ s1k:"1-қадам", s1h:"Жазбаны ашу",
+ s1:["Жоғарыдағы <b>Жазбаны ашу</b> батырмасын басып, файлды таңдаңыз.","Файлда үзілісі бар бірнеше кесінді болса (Nihon Kohden осылай экспорттайды), бағдарлама оны бөлек файлдарға өзі бөледі — деректер өзгермейді — және қай кесіндіні ашу керектігін сұрайды.","Науқастың аты ешқашан көрсетілмейді: жазба <b>study-…</b> кодымен аталады."],
+ s2k:"2-қадам", s2h:"Арналарды тексеру",
+ s2:["Клиникалық бағдарламалар көбіне барлық арналарды скальп ЭЭГ деп белгілейді. Түрін көрсетіңіз: <b>терең электрод (SEEG)</b> немесе <b>тор/жолақ (ECoG)</b>.","ЭКГ, триггерлер және қызметтік арналарды <b>Басқа, талданбайды</b> деп белгілеңіз.","Желі жиілігі — <b>50 Гц</b>. <b>Ашу</b> батырмасын басыңыз."],
+ s3k:"3-қадам", s3h:"Нәтижені оқу",
+ s3:["<b>Жазба</b> қойындысында — негізгі жауап, рейтинг және жазбаның өзі (жоғарыдағы сызба).","<b>Контактілер</b> мен <b>Карта</b> табылғандардың қай электродтарда екенін көрсетеді. Координаталар файлы болмаса, орналасу сызбалық, бұл науқастың анатомиясы емес.","Оқиғаны белгілей аласыз: <b>Шынайы / Шынайы емес / Сенімсіз</b>, контактіні: <b>Есепке алу / Елемеу</b>."],
+ s4k:"4-қадам", s4h:"Ұстаманы талдау",
+ s4:["<b>Істі ашу</b> немесе <b>Файл → Жаңа науқас ісі</b>, содан кейін жазбаларды қосыңыз. Файлдағы «Onset» белгісі өзі ұстаманың басталуы болады.","<b>Ұстаманың басталуы → Ұстамаларды талдау</b> қадамы әр арна үшін эпилептогендік индексті есептейді.","Кесте астында әр ұстама үшін: белгіленген басталуы және алғаш өзгерген арналар жазба сағаты бойынша. <b>Таралуы</b> қойындысында — әр арнаның реті мен уақыты."],
+ s5k:"5-қадам", s5h:"Есеп",
+ s5:["<b>Есеп</b> бөлімінде — алдын ала көрініс. Қорытындыны өз сөзіңізбен жазуға болады.","<b>Есепті сақтау</b> — Markdown файлы немесе веб-бет. Есептің өзі әзірге ағылшын тілінде."],
+ new_h:"Бұл нұсқада не өзгерді",
+ new:[["Әр табылғанның уақыты","жазба сағаты және файл басынан секундтар"],["Арналар бойынша ұстама уақыты","қай арна алғаш және қашан өзгерді"],["Үзілісі бар файлдар (EDF+D)","автоматты түрде бөлінеді, уақыт дұрыс"],["Дәрігер режимі","зерттеу қойындылары мен техникалық баптаулар жасырылған, ештеңе жойылмаған"],["Үш тіл","мәзір, батырмалар, кеңестер, көмекші, карта және іс"],["Бағдарламадағы нұсқаулық","«Нұсқаулық» батырмасы осы жаднаманы интернетсіз ашады"],["Ноутбукта ыңғайлырақ","«Контактілер», «Карта» және «Көмекші» батырмаларды кеспей, екінші жолға көшіреді"]],
+ f1:"Жасырылғандар жойылмаған: зерттеу құралдарын көру үшін <b>Көрініс → Дәрігер режимі</b> белгісін алыңыз (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>).",
+ f2:"Науқас деректері тек осы компьютерде өңделеді және ешқайда жіберілмейді. Қазақша аударманы тіл иесі тексеруі керек."
+},
+en: {
+ find_h:"Where to find what",
+ find_want:"I want to…", find_where:"Where",
+ find:[["Open an EEG file","The <b>Open recording</b> button, top left"],
+  ["See whether a channel stands out","<b>Review → Recording</b>: the large line at the top left"],
+  ["See when the seizure is","The red <b>Seizure</b> line above the trace: clock time and seconds from the start of the file. Click the time and the trace goes there; the seizure is shaded red on the trace"],
+  ["Send the result to colleagues to compare","<b>Export report</b> → file type <b>Table for comparing with colleagues (.xlsx)</b>"],
+  ["See the time of every event","<b>Review</b>, the <b>Events</b> tab on the right, the \"When\" column"],
+  ["Jump to an event on the trace","Click its row: the trace follows"],
+  ["Mark an event","The buttons under the table, or the keys "+K("A")+" "+K("D")+" "+K("U")],
+  ["Ignore a bad contact","Select the channel in the <b>Ranking</b> → <b>Ignore it</b>"],
+  ["See where the electrodes are","<b>Review → Contacts</b> (3D) or <b>Map</b> (from above)"],
+  ["Analyse a seizure","<b>Open case</b> → the <b>Ictal onset</b> step"],
+  ["Save the result","The <b>Export report</b> button"],
+  ["Ask the program","<b>Assistant</b> → <b>What can you do?</b>"],
+  ["Change the language","<b>Language</b>, top right"],
+  ["Bring back hidden tools","<b>View → Clinician view</b> ("+K("Ctrl")+"+"+K("Shift")+"+"+K("K")+")"]],
+ find_tip:"Almost every button has a hint: rest the pointer on it for a second.",
+ keys_h:"Keys",
+ keys:[[K("A"),"real event"],[K("D"),"not real (artefact)"],[K("U"),"unsure"],[K("N"),"say why, in a sentence"],[K("Backspace"),"take the verdict back"],[K("Space"),"next event (event review)"],[K("←")+" "+K("→"),"back / forward on the trace"],[K("Home")+" "+K("End"),"one screen back / forward"],[K("+")+" "+K("−"),"taller / smaller traces"],[K("↑")+" "+K("↓"),"channels up / down"],[K("Ctrl")+"+"+K("Shift")+"+"+K("T"),"the trace in its own window"],[K("Ctrl")+"+"+K("Shift")+"+"+K("K"),"clinician view on / off"]],
+ title:"Onset Review: a clinician's guide",
+ lead:"The program looks for high-frequency oscillations (HFOs) and spikes in intracranial EEG, shows which channels stand out, and where a seizure starts. Below: where everything is, and how to get from a file to a report.",
+ disclaimer:"Research tool, not a medical device. Results are not used for clinical decisions; the clinician decides. Screenshots use public, de-identified data.",
+ main_h:"The main screen",
+ p1:"<b>Open recording</b>: choose a file (EDF, Nihon Kohden and others).",
+ p2:"<b>Export report</b>: save the result to a file.",
+ p3:"<b>Language</b>: Russian, Kazakh or English. The choice is remembered.",
+ p4:"<b>The main answer</b>: does a channel stand out, how many events per minute, with what interval.",
+ p5:"<b>First event</b>: clock time of the first event on the leading channels.",
+ p6:"<b>Channel ranking</b>: rank, rate per minute, time of the first event.",
+ p7:"<b>Events</b>: every finding with its time (\"When\"): recording clock and seconds from the start of the file. Click to jump to it on the trace.",
+ p8:"<b>The trace</b>: detected events are highlighted. Below it, a strip of the whole window to jump anywhere.",
+ p9:"<b>Places</b>: Patient (overview and case), Review, Assistant, Report.",
+ steps_h:"From a file to a report",
+ s1k:"Step 1", s1h:"Open a recording",
+ s1:["Press <b>Open recording</b> at the top and choose a file.","If the file holds several stretches with gaps (as Nihon Kohden exports them), it is split into separate files first, with the data unchanged, and you choose a stretch.","The patient's name is never shown: the recording is called by a code, <b>study-…</b>."],
+ s2k:"Step 2", s2h:"Check the channels",
+ s2:["Clinical systems often label every channel as scalp EEG. Choose <b>depth electrode (SEEG)</b> or <b>grid/strip (ECoG)</b>.","Mark ECG, triggers and other service channels as <b>Other, not analysed</b>.","Mains is <b>50 Hz</b>. Press <b>Open</b>."],
+ s3k:"Step 3", s3h:"Read the result",
+ s3:["The <b>Recording</b> tab has the main answer, the ranking and the trace (see the screen above).","<b>Contacts</b> and <b>Map</b> show on which electrodes the findings are. Without a coordinate file the layout is schematic, not the patient's anatomy.","You can mark an event <b>Real / Not real / Unsure</b> and a contact <b>Count it / Ignore it</b>."],
+ s4k:"Step 4", s4h:"Seizure analysis",
+ s4:["<b>Open case</b>, or <b>File → New case</b>, then add the recordings. An \"Onset\" mark in the file becomes the seizure onset.","The <b>Ictal onset → Run over the seizures</b> step computes the Epileptogenicity Index per channel.","Under the table, per seizure: the marked onset and the first channels to change, in recording clock time. The <b>Progression</b> tab gives every channel's order and time."],
+ s5k:"Step 5", s5h:"Report",
+ s5:["The <b>Report</b> page shows a preview. Write the findings in your own words.","<b>Export report</b> saves Markdown or a web page. The report itself is still in English."],
+ new_h:"What changed in this version",
+ new:[["Time of every finding","recording clock and seconds from the start of the file"],["Seizure timing per channel","which channel changed first, and when"],["Files with gaps (EDF+D)","split automatically, times correct"],["Clinician view","research tabs and technical settings hidden, nothing removed"],["Three languages","menus, buttons, hints, the assistant, the map and the case"],["The guide from the program","the Guide button opens this page, offline"],["Tidier on a laptop","Contacts, Map and Assistant wrap their buttons onto a second line instead of cutting them"]],
+ f1:"Nothing hidden is removed: untick <b>View → Clinician view</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>) to see the research tools.",
+ f2:"Patient data are processed on this computer only and sent nowhere. The Kazakh wording should be checked by a native speaker."
+}};
+function render(lang){
+  const t=T[lang]||T.ru;
+  document.documentElement.lang = lang==="kk"?"kk":lang;
+  document.querySelectorAll("[data-t]").forEach(el=>{
+    const v=t[el.dataset.t];
+    if(Array.isArray(v)){
+      if(el.tagName==="TBODY") el.innerHTML=v.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+      else if(el.classList.contains("keys")) el.innerHTML=v.map(([a,b])=>`<li><span>${a}</span><span>${b}</span></li>`).join("");
+      else if(el.tagName==="UL") el.innerHTML=v.map(s=>`<li>${s}</li>`).join("");
+      else el.innerHTML=v.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
+    } else if(v!==undefined) el.innerHTML=v;
+  });
+  document.querySelectorAll(".langs button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===lang)));
+  try{localStorage.setItem("guide-lang",lang)}catch(e){}
+}
+document.querySelectorAll(".langs button").forEach(b=>b.addEventListener("click",()=>render(b.dataset.lang)));
+let start="ru"; try{start=localStorage.getItem("guide-lang")||"ru"}catch(e){}
+const asked=(location.hash||"").slice(1); if(T[asked]) start=asked;
+render(start);
+</script>
