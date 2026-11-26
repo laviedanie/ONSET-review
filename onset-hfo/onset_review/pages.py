@@ -66,6 +66,7 @@ PAGES = (
     ("analysis", "Analysis"),
     ("contacts", "Contacts"),
     ("map", "Map"),
+    ("overview", "Whole recording"),
     ("quality", "Signal"),
     ("report", "Report"),
     ("assistant", "Assistant"),
@@ -111,6 +112,9 @@ HOW_TO_READ = (
     ("contacts", "where the contacts are, ranked, relative to the resection"),
     ("map", "the same contacts flat, coloured by rate with a colour scale: the "
             "figure a paper prints, and the one the assistant can describe"),
+    ("overview", "the whole file at a glance: where each contact changes from its "
+                 "usual, when the change first shows and when it peaks, beside the "
+                 "doctor's seizure marks"),
     ("quality", "the signal before any detector sees it: which contacts and "
                 "seconds were analysed, and what was done to it first"),
     ("report", "the structured, cited report: findings, your read, data "
@@ -131,7 +135,8 @@ CHAT_PAGE = ("chat", "Chat")
 SECTIONS = (
     ("patient", "Patient", (("home", "Overview"), ("case", "Case"))),
     ("review", "Review", (("recording", "Recording"), ("quality", "Signal"),
-                          ("contacts", "Contacts"), ("map", "Map"))),
+                          ("contacts", "Contacts"), ("map", "Map"),
+                          ("overview", "Whole recording"))),
     ("ask", "Assistant", (("assistant", "This recording"), ("chat", "Chat"))),
     ("report", "Report", (("report", "Report"),)),
 )
@@ -826,6 +831,7 @@ class PageWindow(QMainWindow):
         builders = {
             "home": self._home_page, "recording": self._recording_page,
             "analysis": self._analysis_page, "contacts": self._contacts_page, "map": self._map_page,
+            "overview": self._overview_page,
             "quality": self._quality_page,
             "report": self._report_page, "assistant": self._assistant_page,
         }
@@ -1756,6 +1762,21 @@ class PageWindow(QMainWindow):
                                   [1100, COLUMN_WIDTH], stretch=(1, 0)), 1)
         self.panels["map"].askRequested.connect(self._ask_about_map)
         return page
+
+    def _overview_page(self) -> QWidget:
+        """Review › Whole recording (`onset_review.overview_view`)."""
+        from onset_review.overview_view import OverviewPanel
+
+        panel = OverviewPanel(self.session)
+        panel.refresh = panel.start_once
+
+        def analyse(t0: float, t1: float) -> None:
+            if getattr(self, "_analyse_window", None):
+                self._analyse_window(t0, t1)
+
+        panel.analyseRequested.connect(analyse)
+        self.panels["overview"] = panel
+        return self._on_card(panel)
 
     def _not_implanted_note(self, box, page: str) -> None:
         """On a scalp EEG or MEG window, say what this page cannot show.

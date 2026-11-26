@@ -21,8 +21,8 @@ from qtpy.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 __all__ = ["glyph", "icon", "NAMES"]
 
 #: The glyphs there are, by the sidebar key they are drawn beside.
-NAMES = ("home", "case", "recording", "analysis", "contacts", "map", "quality", "report",
-         "assistant", "patients", "research", "chat")
+NAMES = ("home", "case", "recording", "analysis", "contacts", "map", "overview", "quality",
+         "report", "assistant", "patients", "research", "chat")
 
 #: Stroke weight on the sixteen-point grid; the same for every glyph.
 STROKE = 1.5
@@ -72,6 +72,14 @@ def _map(p: QPainter, c: QColor) -> None:
     p.drawLine(QPointF(2, 8), QPointF(14, 8))
     p.drawLine(QPointF(8, 2), QPointF(8, 14))
     _dot(p, 11, 5, 1.6, c)
+
+
+def _overview(p: QPainter, c: QColor) -> None:
+    """A long trace with one burst, under a bracket: the whole recording."""
+    _polyline(p, [(1.5, 10), (4, 10), (5, 9), (6, 10), (7.5, 10), (8.5, 4), (9.5, 13),
+                  (10.5, 5), (11.5, 11), (12.5, 10), (14.5, 10)])
+    p.drawLine(QPointF(1.5, 14.5), QPointF(14.5, 14.5))
+    _dot(p, 8.5, 2, 1.4, c)
 
 
 def _quality(p: QPainter, c: QColor) -> None:
@@ -145,7 +153,7 @@ def _chat(p: QPainter, c: QColor) -> None:
 
 _DRAW = {
     "home": _home, "case": _case, "recording": _recording, "analysis": _analysis,
-    "contacts": _contacts, "map": _map, "quality": _quality, "report": _report, "assistant": _assistant,
+    "contacts": _contacts, "map": _map, "overview": _overview, "quality": _quality, "report": _report, "assistant": _assistant,
     "patients": _patients, "research": _research, "chat": _chat, "workspace": _workspace,
 }
 

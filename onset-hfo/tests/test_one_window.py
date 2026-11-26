@@ -79,7 +79,7 @@ def test_the_sidebar_is_places_and_a_place_s_pages_are_its_segments(start):
     assert start.show_page("quality")
     assert start.nav.currentItem().data(Qt.UserRole) == "review"
     assert start.title.text() == "Review"
-    assert list(start.segment_buttons) == ["recording", "quality", "contacts", "map"]
+    assert list(start.segment_buttons) == ["recording", "quality", "contacts", "map", "overview"]
     assert start.segment_buttons["quality"].isChecked()
     assert not start.segment_buttons["recording"].isChecked()
     start.segment_buttons["contacts"].click()
@@ -100,8 +100,9 @@ def test_places_come_back_where_they_were_left_and_step_by_keyboard(start):
     start.show_page("map")
     start.show_page("home")
     assert start.show_section("review") and start.current_page() == "map"
+    assert start.step_segment(+1) and start.current_page() == "overview"
     assert start.step_segment(+1) and start.current_page() == "recording", "wraps round"
-    assert start.step_segment(-1) and start.current_page() == "map"
+    assert start.step_segment(-1) and start.current_page() == "overview"
     start.show_page("report")
     assert not start.step_segment(+1), "nothing to step to in a one-page place"
     assert start.show_section("patient") and start.current_page() == "home"

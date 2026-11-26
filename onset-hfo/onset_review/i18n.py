@@ -1018,6 +1018,37 @@ _state = {"lang": DEFAULT}
 _REVERSE: dict[str, str] = {}
 
 
+# -- Review › Whole recording (onset_review.overview_view) --
+TR.update({
+    'SD': ('СО', 'СА'),
+    'Whole recording': ('Вся запись', 'Бүкіл жазба'),
+    'Analyse the whole recording': ('Проанализировать всю запись', 'Бүкіл жазбаны талдау'),
+    '1 s windows': ('окна по 1 с', '1 с терезелер'),
+    '2 s windows': ('окна по 2 с', '2 с терезелер'),
+    '5 s windows': ('окна по 5 с', '5 с терезелер'),
+    'All segments of this file': ('Все отрезки этого файла', 'Осы файлдың барлық бөліктері'),
+    'Episodes': ('Эпизоды', 'Эпизодтар'),
+    'Analyse this minute': ('Проанализировать эту минуту', 'Осы минутты талдау'),
+    'Show the whole recording': ('Показать всю запись', 'Бүкіл жазбаны көрсету'),
+    'First signs': ('Первые признаки', 'Алғашқы белгілер'),
+    'Most pronounced': ('Максимально выражен', 'Ең айқын кезі'),
+    'Lasts': ('Длится', 'Ұзақтығы'),
+    'Contacts first': ('Первые контакты', 'Алғашқы контактілер'),
+    "Doctor's mark": ('Отметка врача', 'Дәрігер белгісі'),
+    'Available for a recording opened from a file.': ('Доступно для записи, открытой из файла.', 'Файлдан ашылған жазба үшін қолжетімді.'),
+    'From the last scan of this file.': ('Из прошлого просмотра этого файла.', 'Осы файлды соңғы қараудан.'),
+    'Reading the whole recording…': ('Читаю всю запись…', 'Бүкіл жазбаны оқып жатырмын…'),
+    'This episode is in another segment of the file: open that segment to analyse it.': ('Этот эпизод в другом отрезке файла: откройте тот отрезок, чтобы его проанализировать.', 'Бұл эпизод файлдың басқа бөлігінде: талдау үшін сол бөлікті ашыңыз.'),
+    'How far above its usual the index must stay to count as an episode': ('Насколько индекс должен держаться выше обычного, чтобы считаться эпизодом', 'Эпизод саналу үшін индекс әдеттегіден қаншалықты жоғары тұруы керек'),
+    'The file was split from an EDF+D recording with gaps: scan every segment, on one time axis': ('Файл разрезан из записи EDF+D с паузами: просмотреть все отрезки на одной оси времени', 'Файл үзілістері бар EDF+D жазбасынан бөлінген: барлық бөліктерді бір уақыт осінде қарау'),
+    "Open the minute around the selected episode's first signs on the Recording page: HFOs, ranking and trace": ('Открыть минуту вокруг первых признаков выбранного эпизода на странице «Запись»: HFO, рейтинг и сигнал', 'Таңдалған эпизодтың алғашқы белгілері маңындағы минутты «Жазба» бетінде ашу: HFO, рейтинг және сигнал'),
+    "Each row is a contact, each column a few seconds of the whole file. The colour is how far that contact is from its own usual signal (line length, fast/slow energy ratio and ripple-band energy, in robust SD): dark is ordinary, bright is changed. The curve below is the recording's index, the mean of the most changed contacts, with the threshold dashed.": ('Каждая строка — контакт, каждый столбец — несколько секунд всей записи. Цвет показывает, насколько контакт отличается от своего обычного сигнала (длина линии, отношение быстрой к медленной энергии и энергия в полосе рипплов, в робастных СО): тёмный — как обычно, яркий — изменён. Кривая ниже — индекс записи, среднее самых изменённых контактов; пунктир — порог.', 'Әр жол — контакт, әр баған — бүкіл жазбаның бірнеше секунды. Түс контактінің өз әдеттегі сигналынан қаншалықты ерекшеленетінін көрсетеді (сызық ұзындығы, жылдам/баяу энергия қатынасы және риппл жолағындағы энергия, робаст СА): күңгірт — әдеттегідей, ашық — өзгерген. Төмендегі қисық — жазба индексі, ең өзгерген контактілердің орташасы; үзік сызық — шек.'),
+    "Red line: a seizure mark in the file (the doctor's). Shaded: a stretch where the index stayed above the threshold. Orange: where it first crossed (first signs). Dark red: its peak (most pronounced).": ('Красная линия — отметка приступа в файле (врача). Заштриховано — участок, где индекс держался выше порога. Оранжевая — где он впервые его пересёк (первые признаки). Тёмно-красная — его пик (максимально выражен).', 'Қызыл сызық — файлдағы ұстама белгісі (дәрігердікі). Штрихталған — индекс шектен жоғары тұрған бөлік. Сарғылт — шекті алғаш кесіп өткен жер (алғашқы белгілер). Қою қызыл — оның шыңы (ең айқын).'),
+    'Not a seizure detector and not validated as one: movement, chewing and electrode artefacts raise these measures too. An episode is a place to look; the doctor decides what it is.': ('Это не детектор приступов и не проверено как детектор: движение, жевание и артефакты электродов тоже повышают эти показатели. Эпизод — это место, куда стоит посмотреть; что это такое, решает врач.', 'Бұл ұстама детекторы емес және детектор ретінде тексерілмеген: қозғалыс, шайнау және электрод артефактілері де бұл көрсеткіштерді арттырады. Эпизод — қарауға тұрарлық орын; оның не екенін дәрігер шешеді.'),
+    'Drag the shaded band in the strip at the bottom, or scroll and drag on the plots, to move along the recording. Click an episode in the table to zoom to it.': ('Чтобы двигаться по записи, перетаскивайте выделенную полосу в нижней ленте или прокручивайте и тяните сами графики. Щелчок по эпизоду в таблице приближает его.', 'Жазба бойымен жылжу үшін төменгі жолақтағы белгіленген аймақты сүйреңіз немесе графиктердің өзін айналдырып, сүйреңіз. Кестедегі эпизодты басу оны жақындатады.'),
+    "the whole file at a glance: where each contact changes from its usual, when the change first shows and when it peaks, beside the doctor's seizure marks": ('вся запись сразу: где каждый контакт отличается от обычного, когда изменение впервые видно и когда оно максимально, рядом с отметками приступов врача', 'бүкіл жазба бір көзқараста: әр контакт әдеттегіден қай жерде ерекшеленеді, өзгеріс алғаш қашан көрінеді және қашан шыңына жетеді, дәрігердің ұстама белгілерімен қатар'),
+})
+
 def language() -> str:
     return _state["lang"]
 
