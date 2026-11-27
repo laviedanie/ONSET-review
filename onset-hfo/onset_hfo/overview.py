@@ -106,6 +106,14 @@ class Overview:
 
     @property
     def duration(self) -> float:
+        """Seconds actually recorded: the gaps between the stretches of an
+        EDF+D file are on the time axis but were never recorded."""
+        recorded = np.isfinite(self.index) if len(self.index) else np.zeros(0, bool)
+        return float(int(recorded.sum()) * self.window_s)
+
+    @property
+    def span(self) -> float:
+        """Seconds from the first window to the end of the last, gaps included."""
         return float(len(self.times) * self.window_s)
 
     def strongest(self) -> Episode | None:

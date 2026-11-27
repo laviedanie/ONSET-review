@@ -109,6 +109,21 @@ def test_the_scan_round_trips_through_its_cache(tmp_path):
     np.testing.assert_array_equal(again.index, overview.index)
 
 
+def test_a_gap_between_segments_is_not_counted_as_recorded(tmp_path):
+    mne = pytest.importorskip("mne")
+    pytest.importorskip("edfio")
+    info = mne.create_info(NAMES, SF, ch_types="seeg")
+    signal = _signal()
+    for n, (start, piece) in enumerate(((0.0, signal[:, :int(120 * SF)]),
+                                        (600.0, signal[:, int(120 * SF):int(300 * SF)])), 1):
+        raw = mne.io.RawArray(piece, info, verbose="ERROR")
+        mne.export.export_raw(tmp_path / f"p_seg{n}_from_{start:.1f}s.edf", raw,
+                              verbose="ERROR")
+    overview = scan(file_spans(tmp_path / "p_seg1_from_0.0s.edf"), window_s=2.0)
+    assert overview.span >= 780.0
+    assert overview.duration == pytest.approx(300.0, abs=4.0)
+
+
 def test_segments_of_one_edf_plus_d_file_are_found_together(tmp_path):
     for name in ("p1_seg1_from_0.0s.edf", "p1_seg2_from_2651.0s.edf",
                  "p2_seg1_from_0.0s.edf"):
