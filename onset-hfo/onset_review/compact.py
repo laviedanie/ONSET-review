@@ -24,7 +24,7 @@ __all__ = ["COMPACT_COLUMNS", "FULL_COLUMNS", "rate_cell", "compact_findings",
 #: The columns each table shows in its compact form, in order. The label is
 #: what the header says; a name not in the frame is dropped by the model.
 COMPACT_COLUMNS = {
-    "findings": ["rank", "channel", "rate", "first_at", "annotators", "my_read"],
+    "findings": ["rank", "channel", "group", "rate", "first_at", "annotators", "my_read"],
     # `key` is hidden in the view; it is how a selected row becomes the event
     # it stands for, so it travels with every column set.
     # `t_local` travels hidden too: the trace is scrolled by it.
@@ -39,11 +39,11 @@ HIDDEN_COLUMNS = {"events": ("key",), "events_compact": ("t_local", "key")}
 
 #: The full sets, kept here so a toggle has one place to read both from.
 FULL_COLUMNS = {
-    "findings": ["rank", "channel", "first_at", "my_read", "judged", "n_events",
+    "findings": ["rank", "channel", "group", "first_at", "my_read", "judged", "n_events",
                  "rate_per_min", "rate_ci_low", "rate_ci_high",
                  "mean_frequency_hz", "mean_duration_ms", "mean_prominence_db",
                  "n_with_spike", "reviewed", "expert_n", "expert_rate_per_min"],
-    "events": ["verdict", "at", "t_local", "t_file", "channel", "kind", "duration_ms",
+    "events": ["verdict", "at", "t_local", "t_file", "channel", "group", "kind", "duration_ms",
                "amplitude_uv", "frequency_hz", "prominence_db", "n_peaks",
                "with_spike", "reject_reason", "key"],
     "agreement": ["channel", "n_expert", "n_detector", "matched", "detector_only",

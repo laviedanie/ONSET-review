@@ -293,7 +293,22 @@ really are, and analyse it.
    since a night of EEG is tens of gigabytes. *Mains* is 50 or 60 Hz and is
    not read from the file. Notching the wrong one leaves the interference in
    and carves a hole where there was none.
-5. **Open.** The band is chosen afterwards, on the **Signal** page. The
+5. **Say which contacts are on which electrode**, when the names do not.
+   A Nihon Kohden export calls every input `A1 … A64`, and the dialog warns
+   that nothing says where one electrode ends. **Electrode groups…** takes
+   ranges, one electrode per line: `A3-A10 = Occipital`. The **Group**
+   column shows the result and can be edited by double-clicking. A table
+   kept beside the recording as `<recording>_groups.csv` (columns `channel`
+   and `group`, ranges allowed) is read by itself; *Save table…* writes one.
+   Montages pair and average contacts only within a group, and the tables
+   show each contact's group.
+6. **Choose the montage.** *Bipolar* is the default and what the HFO
+   detectors were measured on. *Average (AV)* and *Source derivation (SD)*
+   are the montages of the clinical reading (SD is each contact minus the
+   mean of its neighbours). *Electrode average*, *Common median* and *As
+   recorded* are there too. Amplifier service inputs (BP, DC, E, ECG) start
+   as not analysed. The montage can be changed later on the **Signal** page.
+7. **Open.** The band is chosen afterwards, on the **Signal** page. The
    dialog only says what the file's rate allows.
 
 **A recording sampled too slowly.** Many archives record at 500 or 512 Hz,
@@ -303,7 +318,9 @@ window's notes say so first.
 
 **From the command line:** `onset-review --open /data/study-001.edf` opens
 the same dialog with the file chosen. `--all-channels-as seeg`,
-`--channel-type 'EKG=ecg'` and `--window 0 60` fill it in.
+`--channel-type 'EKG=ecg'` and `--window 0 60` fill it in, as do
+`--montage av` (or `sd`, `bipolar`, `shaft`, `median`, `none`) and
+`--groups 'A3-A10=Occipital;A11-A20=Temporal'` (or a CSV file).
 
 **Read more:** [opening a recording of your own](CLINICAL_GUIDE.md#5-opening-a-recording-of-your-own).
 

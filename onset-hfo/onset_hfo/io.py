@@ -43,7 +43,7 @@ from onset_hfo.config import BANDS
 from onset_hfo.datasets import Recording
 from onset_hfo.privacy import looks_identifying, safe_label, shown_name, study_code
 
-__all__ = ["Format", "FORMATS", "detect_format", "supported_suffixes",
+__all__ = ["Format", "FORMATS", "detect_format", "supported_suffixes", "service_channel",
            "file_filter", "channel_overview", "recording_info", "recording_kind",
            "suggest_type",
            "open_recording", "recording_root", "INTRACRANIAL_TYPES"]
@@ -527,6 +527,21 @@ def file_fingerprint(path) -> str:
 _NAME_PREFIX = re.compile(r"^(?:POL|EEG|SEEG|ECOG|IEEG)[\s_:]+", re.IGNORECASE)
 _NAME_SUFFIX = re.compile(r"[\s_-]+(?:REF|REFERENCE|AVG|AV|LE|MONO)\s*$", re.IGNORECASE)
 _CONTACT_NAME = re.compile(r"^[A-Za-z]+'?\d{1,3}$")
+
+
+#: Amplifier inputs that are not brain contacts: Nihon Kohden's polygraphic
+#: (BP) and DC inputs and its E channel, and the usual physiological leads.
+_SERVICE = re.compile(
+    r"^(?:BP\d+|DC\d+|E|ECG\d*|EKG\d*|EMG\d*|EOG\d*|PHOTIC.*|PULSE.*|SPO2.*|"
+    r"RESP.*|TRIG.*|STIM.*|EVENT.*|MARK.*|EVT.*|ANNOTATIONS?)$", re.IGNORECASE)
+
+
+def service_channel(name: str) -> bool:
+    """True for a channel that is an amplifier's service input rather than a
+    contact: `POL BP1`, `DC03`, `POL E`, `ECG`, `Photic`. Suggested as not
+    analysed when a file is opened; the reviewer can still change it."""
+    bare = _NAME_SUFFIX.sub("", _NAME_PREFIX.sub("", str(name).strip()))
+    return bool(_SERVICE.match(re.sub(r"\s+", "", bare)))
 
 
 def clean_contact_names(names) -> dict[str, str]:

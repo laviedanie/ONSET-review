@@ -1681,7 +1681,9 @@ def test_the_import_dialog_shows_the_file_s_own_answer_beside_the_choice(
     declared = [dialog.table.item(row, 1).text() for row in range(6)]
     assert declared == ["eeg"] * 6                 # what the file claims
     assert "6 × eeg" in dialog._declared_summary()
-    assert set(dialog.channel_types().values()) == {"seeg"}
+    # The contacts as SEEG; the EKG lead and the DC input start as not analysed.
+    assert dialog.channel_types() == {"AR1": "seeg", "AR2": "seeg", "AR3": "seeg",
+                                      "HL1": "seeg", "EKG": "misc", "DC1": "misc"}
 
 
 def test_the_import_dialog_refuses_to_open_with_nothing_to_analyse(
@@ -1700,7 +1702,7 @@ def test_the_import_dialog_refuses_to_open_with_nothing_to_analyse(
     dialog = ImportDialog(recording_file)
     button = dialog.buttons.button(QDialogButtonBox.Open)
     assert button.isEnabled()
-    assert dialog.counts.text() == "6 of 6 will be analysed (intracranial)"
+    assert dialog.counts.text() == "4 of 6 will be analysed (intracranial)"
 
     dialog.set_all("ecg")
     assert not button.isEnabled()
@@ -1721,8 +1723,14 @@ def test_one_channel_changed_by_hand_updates_the_count(qapp, recording_file):
     chooser = dialog.table.cellWidget(ekg, 2)
     chooser.setCurrentIndex(
         [i for i in range(chooser.count()) if chooser.itemData(i) == "ecg"][0])
-    assert dialog.counts.text() == "5 of 6 will be analysed (intracranial)"
+    assert dialog.counts.text() == "4 of 6 will be analysed (intracranial)"
     assert dialog.channel_types()["EKG"] == "ecg"
+    ar1 = [row for row in range(dialog.table.rowCount())
+           if dialog.table.item(row, 0).text() == "AR1"][0]
+    chooser = dialog.table.cellWidget(ar1, 2)
+    chooser.setCurrentIndex(
+        [i for i in range(chooser.count()) if chooser.itemData(i) == "misc"][0])
+    assert dialog.counts.text() == "3 of 6 will be analysed (intracranial)"
 
 
 def test_the_import_dialog_builds_the_request_it_is_showing(qapp, recording_file):

@@ -207,7 +207,11 @@ def event_table(session: ReviewSession, include_rejected: bool = False) -> pd.Da
     columns = ["t_local", "t_file", "at", "channel", "kind", "detector", "duration_ms",
                "amplitude_uv", "frequency_hz", "prominence_db", "n_peaks",
                "with_spike", "accepted", "reject_reason", "key"]
-    return pd.DataFrame(rows, columns=columns)
+    frame = pd.DataFrame(rows, columns=columns)
+    if getattr(session, "groups", None):
+        frame.insert(columns.index("channel") + 1, "group",
+                     [session.group_of(str(ch)) for ch in frame["channel"]])
+    return frame
 
 
 def agreement(session: ReviewSession, tolerance: float = 0.02) -> pd.DataFrame:

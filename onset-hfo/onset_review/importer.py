@@ -46,9 +46,17 @@ from qtpy.QtWidgets import (
     QVBoxLayout,
 )
 
-from onset_hfo.config import BANDS
+from onset_hfo.config import BANDS, PreprocessConfig
+from onset_hfo.groups import (
+    find_groups_file,
+    format_ranges,
+    parse_ranges,
+    read_groups_file,
+    write_groups_file,
+)
 from onset_hfo.io import (
     channel_overview,
+    clean_contact_names,
     detect_format,
     file_filter,
     recording_info,
@@ -60,7 +68,20 @@ from onset_review.session import ReviewRequest
 from onset_review.theme import SPACING, card, muted, plain_buttons
 
 __all__ = ["ImportDialog", "choose_file", "TYPE_CHOICES", "KIND_CHOICES",
-           "VISIBLE_ROWS", "VISIBLE_ROWS_MIN"]
+           "MONTAGE_CHOICES", "VISIBLE_ROWS", "VISIBLE_ROWS_MIN"]
+
+#: The montages offered when a file is opened, by the names clinicians use.
+#: "SD" is Nihon Kohden's source derivation: each contact minus the mean of
+#: its neighbours, which this software calls the Laplacian. Bipolar stays the
+#: default because it is what the HFO detectors were measured on.
+MONTAGE_CHOICES = [
+    ("Bipolar — each contact minus its neighbour (recommended for HFOs)", "bipolar"),
+    ("Average (AV) — each contact minus the mean of all contacts", "average"),
+    ("Source derivation (SD) — each contact minus its neighbours' mean", "laplacian"),
+    ("Electrode average — each contact minus the mean of its own group", "shaft"),
+    ("Common median — the average's robust version", "median"),
+    ("As recorded — the amplifier's own reference", "none"),
+]
 
 #: Contacts the dialog opens showing. A typical SEEG implantation is 50 to 150
 #: contacts, so this never shows all of them -- the point is that it reads as a
@@ -256,16 +277,30 @@ class ImportDialog(QDialog):
         tools.insertWidget(0, self.channels_toggle)   # where the list's buttons go
         self._tools = tools
 
-        self.table = QTableWidget(len(self.overview), 3)
+        self.table = QTableWidget(len(self.overview), 4)
         self.table.setHorizontalHeaderLabels(
-            ["Channel", "The file says", "Analyse it as"])
+            ["Channel", "The file says", "Analyse it as", "Group (electrode)"])
+        self.table.horizontalHeaderItem(3).setToolTip(
+            "Which electrode this contact is on. Contacts are paired and averaged only "
+            "within their group. Empty: the group is read from the name's letters "
+            "(LA1…LA8 is electrode LA). Double-click to type, or use Electrode groups…")
         self.table.verticalHeader().setVisible(False)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.setEditTriggers(QAbstractItemView.DoubleClicked
+                                   | QAbstractItemView.EditKeyPressed)
         self.table.setSelectionMode(QAbstractItemView.NoSelection)
         self.table.horizontalHeader().setSectionResizeMode(
             2, QHeaderView.Stretch)
+        # The names the analysis will use: an exporter's "POL A3" is "A3"
+        # once read, and the groups are kept under that name.
+        self._contact_names = {**{str(n): str(n) for n in self.overview["name"]},
+                               **clean_contact_names([str(n) for n in self.overview["name"]])}
         for row, record in enumerate(self.overview.to_dict("records")):
-            self.table.setItem(row, 0, QTableWidgetItem(str(record["name"])))
+            name_item = QTableWidgetItem(str(record["name"]))
+            name_item.setFlags(Qt.ItemIsEnabled)
+            self.table.setItem(row, 0, name_item)
+            group_item = QTableWidgetItem("")
+            group_item.setFlags(Qt.ItemIsEnabled | Qt.ItemIsEditable)
+            self.table.setItem(row, 3, group_item)
             declared = QTableWidgetItem(str(record["declared"]))
             declared.setFlags(Qt.ItemIsEnabled)
             self.table.setItem(row, 1, declared)
@@ -280,6 +315,8 @@ class ImportDialog(QDialog):
             chooser.currentIndexChanged.connect(self._refresh_counts)
             self.table.setCellWidget(row, 2, chooser)
         self.table.resizeColumnsToContents()
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
         # Tall enough to be a list you work down rather than a formality you
         # scroll past. Stretch alone does not do it: the settings group below
         # has a large size hint, so without a floor of its own the table is
@@ -290,12 +327,177 @@ class ImportDialog(QDialog):
         self.table.setMinimumHeight(self._rows_tall(VISIBLE_ROWS_MIN))
         box.addWidget(self.table, 1)
         box.addStretch(0)         # what the table takes when it is folded away
+        self.groups_button = QPushButton("Electrode groups…")
+        self.groups_button.setObjectName("onset_import_groups")
+        self.groups_button.setToolTip(
+            "Say which contacts are on which electrode, as ranges: "
+            "A3-A10 = Occipital. Needed when every contact has the same letters "
+            "(A1…A64), or the montage would pair contacts across electrodes.")
+        self.groups_button.clicked.connect(self.edit_groups)
+        tools.insertWidget(tools.count() - 2, self.groups_button)
+        self.groups_note = muted("")
+        self.groups_note.setWordWrap(True)
+        box.insertWidget(box.indexOf(self.table), self.groups_note)
+        self.groups_file = find_groups_file(self.path)
+        if self.groups_file is not None:
+            try:
+                self.set_groups(read_groups_file(self.groups_file, self.contact_names()))
+            except (OSError, ValueError) as problem:
+                self.groups_note.setText(f"{self.groups_file.name} could not be read: {problem}")
+        self._apply_service_channels()
+        self._describe_groups()
+        self.table.itemChanged.connect(lambda _item: self._describe_groups())
         self.kind.currentIndexChanged.connect(self._kind_changed)
         self.stated = self._file_states_types()
         self.channels_toggle.setVisible(self.stated)
         self._show_channels(not self.stated)
         self._describe_kind()
         return group
+
+    # -- electrode groups ----------------------------------------------------
+    def contact_names(self) -> list[str]:
+        """Every channel by the name the analysis will use."""
+        return [self._contact_names[self.table.item(row, 0).text()]
+                for row in range(self.table.rowCount())] if self.table is not None else []
+
+    def groups(self) -> dict[str, str]:
+        """{contact name as analysed: group}, for the rows that have one."""
+        if self.table is None:
+            return {}
+        out = {}
+        for row in range(self.table.rowCount()):
+            text = (self.table.item(row, 3).text() if self.table.item(row, 3) else "").strip()
+            if text:
+                out[self._contact_names[self.table.item(row, 0).text()]] = text
+        return out
+
+    def set_groups(self, groups: dict[str, str]) -> None:
+        """Fill the Group column; a contact not named is left empty."""
+        if self.table is None:
+            return
+        wanted = {str(k).upper(): str(v) for k, v in groups.items()}
+        self.table.blockSignals(True)
+        for row in range(self.table.rowCount()):
+            name = self._contact_names[self.table.item(row, 0).text()]
+            self.table.item(row, 3).setText(wanted.get(name.upper(), ""))
+        self.table.blockSignals(False)
+        self._describe_groups()
+
+    def set_group_ranges(self, text: str) -> dict[str, str]:
+        """Apply ranges typed as ``A3-A10 = Occipital``; raises ValueError."""
+        found = parse_ranges(text, self.contact_names())
+        self.set_groups(found)
+        return found
+
+    def _describe_groups(self) -> None:
+        if self.table is None:
+            return
+        groups = self.groups()
+        if groups:
+            names = sorted(set(groups.values()))
+            where = f" (from {self.groups_file.name})" if self.groups_file else ""
+            self.groups_note.setText(
+                f"<b>{len(names)} electrode group(s)</b>{where}: {', '.join(names)}. "
+                "Contacts are paired and averaged only within their group.")
+            self.groups_note.setStyleSheet("")
+            return
+        leads = {}
+        from onset_hfo.groups import lead_of
+
+        for name, kind in zip(self.contact_names(), self.channel_types().values(), strict=False):
+            if kind in ("seeg", "ecog"):
+                found = lead_of(name)
+                if found:
+                    leads.setdefault(found[0], 0)
+                    leads[found[0]] += 1
+        crowded = [(lead, n) for lead, n in leads.items() if n > 16]
+        if crowded:
+            lead, n = max(crowded, key=lambda item: item[1])
+            self.groups_note.setText(
+                f"<b>All {n} contacts are named {lead}…</b>, so nothing says where one "
+                "electrode ends and the next begins. Use <b>Electrode groups…</b> "
+                f"({lead}3-{lead}10 = Occipital) or neighbouring contacts of two "
+                "electrodes will be paired.")
+            self.groups_note.setStyleSheet(card("warn"))
+        else:
+            self.groups_note.setText("")
+            self.groups_note.setStyleSheet("")
+
+    def edit_groups(self) -> None:
+        """A small editor: ranges as text, load and save a table."""
+        from qtpy.QtWidgets import QFileDialog, QMessageBox, QPlainTextEdit
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Electrode groups")
+        dialog.setMinimumWidth(520)
+        box = QVBoxLayout(dialog)
+        hint = QLabel(
+            "One electrode per line: contacts, then = and the group's name.<br>"
+            "<code>A3-A10 = Occipital</code><br><code>A11-A20, A23 = Temporal</code><br>"
+            "Contacts not listed take their name's letters as their group.")
+        hint.setWordWrap(True)
+        box.addWidget(hint)
+        editor = QPlainTextEdit(format_ranges(self.groups()))
+        editor.setObjectName("onset_groups_text")
+        box.addWidget(editor, 1)
+        row = QHBoxLayout()
+        load, save = QPushButton("Load table…"), QPushButton("Save table…")
+        row.addWidget(load)
+        row.addWidget(save)
+        row.addStretch(1)
+        box.addLayout(row)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        box.addWidget(buttons)
+
+        def do_load():
+            path, _ = QFileDialog.getOpenFileName(dialog, "Electrode groups", str(self.path.parent),
+                                                  "Tables (*.csv *.tsv)")
+            if path:
+                try:
+                    editor.setPlainText(format_ranges(read_groups_file(path, self.contact_names())))
+                except (OSError, ValueError) as problem:
+                    QMessageBox.warning(dialog, "Electrode groups", str(problem))
+
+        def do_save():
+            try:
+                found = parse_ranges(editor.toPlainText(), self.contact_names())
+            except ValueError as problem:
+                QMessageBox.warning(dialog, "Electrode groups", str(problem))
+                return
+            stem = self.path.stem
+            import re as _re
+
+            m = _re.match(r"^(.+)_seg\d+_from_[0-9.]+s$", stem)
+            target = (self.path.parent.parent / f"{m.group(1)}_groups.csv" if m
+                      else self.path.parent / f"{stem}_groups.csv")
+            path, _ = QFileDialog.getSaveFileName(dialog, "Electrode groups", str(target),
+                                                  "CSV (*.csv)")
+            if path:
+                write_groups_file(path, found)
+
+        def accept():
+            try:
+                self.set_group_ranges(editor.toPlainText())
+            except ValueError as problem:
+                QMessageBox.warning(dialog, "Electrode groups", str(problem))
+                return
+            dialog.accept()
+
+        load.clicked.connect(do_load)
+        save.clicked.connect(do_save)
+        buttons.accepted.connect(accept)
+        buttons.rejected.connect(dialog.reject)
+        dialog.exec_() if hasattr(dialog, "exec_") else dialog.exec()
+
+    def _apply_service_channels(self) -> None:
+        """Amplifier inputs that are not brain contacts start as not analysed:
+        Nihon Kohden's BP and DC inputs and its E channel, ECG and the like."""
+        from onset_hfo.io import service_channel
+
+        for row in range(self.table.rowCount()):
+            if service_channel(self.table.item(row, 0).text()):
+                _select(self.table.cellWidget(row, 2), "misc")
+        self._refresh_counts()
 
     # -- a file that states its own types ------------------------------------------
     def _file_states_types(self) -> bool:
@@ -348,6 +550,7 @@ class ImportDialog(QDialog):
             chooser = self.table.cellWidget(row, 2)
             if not _select(chooser, suggest_type(str(declared), kind)):
                 _select(chooser, "misc")
+        self._apply_service_channels()
         self._describe_kind()
         self._refresh_counts()
 
@@ -439,7 +642,7 @@ class ImportDialog(QDialog):
         return ("seeg", "ecog")
 
     def _refresh_counts(self) -> None:
-        if self.table is None:
+        if self.table is None or not hasattr(self, "buttons"):
             return
         chosen = list(self.channel_types().values())
         wanted = self.analysed_types()
@@ -447,6 +650,8 @@ class ImportDialog(QDialog):
         what = {"seeg": "intracranial", "eeg": "scalp EEG", "grad": "gradiometers",
                 "mag": "magnetometers"}[wanted[0]]
         self.counts.setText(f"{analysed} of {len(chosen)} will be analysed ({what})")
+        if hasattr(self, "groups_note"):
+            self._describe_groups()
         button = self.buttons.button(QDialogButtonBox.Open)
         # Opened whatever the sampling rate: a recording too slow for the HFO
         # bands still has its discharges and its signal quality to read, and
@@ -519,7 +724,17 @@ class ImportDialog(QDialog):
         self.band_name = "ripple"
         rate_note = _rate_note(sfreq) if sfreq else ""
 
+        self.montage = QComboBox()
+        self.montage.setObjectName("onset_import_montage")
+        for label, key in MONTAGE_CHOICES:
+            self.montage.addItem(label, key)
+        self.montage.setToolTip(
+            "How each channel is referenced before anything is detected. Bipolar is "
+            "what the HFO detectors were measured on; AV and SD are the montages of "
+            "the clinical reading. It can be changed later on the Signal page.")
+
         form.addRow("Label", self.subject)
+        form.addRow("Montage", self.montage)
         form.addRow("From", self.t_start)
         form.addRow("To", self.t_stop)
         form.addRow("Mains", self.line_freq)
@@ -546,7 +761,30 @@ class ImportDialog(QDialog):
             path=self.path,
             channel_types=tuple(sorted(self.channel_types().items())),
             line_freq=float(self.line_freq.currentData() or 50.0),
+            preprocess=self.preprocess_config(),
         )
+
+    def montage_name(self) -> str:
+        return str(self.montage.currentData())
+
+    def set_montage(self, key: str) -> bool:
+        """Choose a montage by key: bipolar, average, laplacian (SD), shaft,
+        median or none. "av" and "sd" are accepted as the clinical names."""
+        key = {"av": "average", "sd": "laplacian", "group": "shaft",
+               "referential": "none"}.get(str(key).lower(), str(key).lower())
+        return _select(self.montage, key)
+
+    def preprocess_config(self) -> PreprocessConfig | None:
+        """The measured defaults, unless a montage or groups were chosen."""
+        montage, groups = self.montage_name(), self.groups()
+        if montage == "bipolar" and not groups:
+            return None
+        return PreprocessConfig(
+            # Named only when the two older flags cannot say it, as the Signal
+            # page does, so the panel opens on exactly this choice.
+            reference=montage if montage in ("median", "shaft", "laplacian") else None,
+            bipolar=montage == "bipolar", average_reference=montage == "average",
+            groups=tuple(sorted(groups.items())))
 
 
 def _rate_note(sfreq: float) -> str:

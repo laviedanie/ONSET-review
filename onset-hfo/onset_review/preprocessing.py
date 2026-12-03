@@ -144,6 +144,7 @@ class PreprocessPanel(QWidget):
         self._sfreq = float(session.sfreq)
         self._default = PreprocessConfig()
         start = session.request.preprocess or self._default
+        self._session_groups_from = start
 
         # -- filters -------------------------------------------------------
         self.highpass = _spin(0.0, 100.0, 0.5, " Hz", start.highpass or 0.0,
@@ -572,6 +573,9 @@ class PreprocessPanel(QWidget):
             ica_method=str(self.ica_method.currentData() or default_ica_method()),
             ica_n_components=int(self.ica_components.value()) or None,
             ica_exclude=tuple(self._ica_exclude) if self.ica.isChecked() else (),
+            # Not edited here: the groups were given when the file was opened,
+            # and every montage on this panel keeps to them.
+            groups=tuple(getattr(self._session_groups_from, "groups", ()) or ()),
         )
 
     def _grid_columns(self) -> tuple[tuple[str, int], ...]:

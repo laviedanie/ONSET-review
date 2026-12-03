@@ -219,9 +219,15 @@ class ReviewRequest:
                          + f" ({cfg.notch_width:g} Hz wide)")
         if cfg.resample:
             parts.append(f"resample to {cfg.resample:g} Hz")
-        parts.append("bipolar montage" if cfg.bipolar
-                     else "common average reference" if cfg.average_reference
-                     else "no re-referencing")
+        from onset_hfo.preprocess import effective_reference
+
+        parts.append({"bipolar": "bipolar montage", "average": "common average reference (AV)",
+                      "median": "common median reference",
+                      "shaft": "each electrode's own average",
+                      "laplacian": "source derivation (SD, Laplacian)",
+                      "none": "no re-referencing"}[effective_reference(cfg)])
+        if getattr(cfg, "groups", ()):
+            parts.append(f"{len({g for _, g in cfg.groups})} electrode group(s) given")
         if cfg.exclude:
             parts.append(f"{len(cfg.exclude)} channel(s) excluded by the reviewer")
         if cfg.regress_channels:
@@ -352,6 +358,19 @@ class ReviewSession:
     #: window's, in order. Printed in the report, because the console can
     #: change the objects the report is built from. See `onset_review.console`.
     console_log: list[str] = field(default_factory=list)
+
+    @property
+    def groups(self) -> dict[str, str]:
+        """Contact -> electrode group, as the reviewer gave them; empty when
+        the names' letters are the groups. See `onset_hfo.groups`."""
+        cfg = self.request.preprocess
+        return {str(k): str(v) for k, v in (getattr(cfg, "groups", ()) or ())}
+
+    def group_of(self, channel: str) -> str:
+        """The group of a contact or a bipolar channel, for the tables."""
+        from onset_hfo.groups import group_of
+
+        return group_of(channel, self.groups)
 
     @property
     def span(self) -> tuple[float, float]:

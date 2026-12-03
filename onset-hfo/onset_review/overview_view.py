@@ -561,7 +561,7 @@ class OverviewPanel(QWidget):
                      _fmt_time(episode.peak, o.clock_at(episode.peak))
                      + f" ({_t('sd', v=f'{episode.peak_index:.1f}')})",
                      _t("s", v=f"{episode.duration:.0f}"),
-                     ", ".join(episode.first_channels),
+                     self._named(episode.first_channels),
                      self._nearest_mark(episode)]
             for col, text in enumerate(cells):
                 item = QTableWidgetItem(text)
@@ -569,6 +569,23 @@ class OverviewPanel(QWidget):
                 self.table.setItem(row, col, item)
         self.table.resizeRowsToContents()
         self.analyse_button.setEnabled(False)
+
+    def _named(self, channels) -> str:
+        """Contacts with their electrode group, when groups were given:
+        "A5, A6 (Occipital), A12 (Temporal)"."""
+        session = self.session
+        groups = getattr(session, "groups", None) if session is not None else None
+        if not groups:
+            return ", ".join(channels)
+        runs: list[tuple[str, list[str]]] = []
+        for ch in channels:
+            group = session.group_of(ch)
+            if runs and runs[-1][0] == group:
+                runs[-1][1].append(ch)
+            else:
+                runs.append((group, [ch]))
+        return ", ".join(", ".join(names) + (f" ({group})" if group else "")
+                         for group, names in runs)
 
     def _say_headline(self) -> None:
         o = self.overview
@@ -584,7 +601,7 @@ class OverviewPanel(QWidget):
         self.headline.setText(
             f"<b>{_t('head', n=len(o.episodes), m=minutes)}</b> "
             + _t("strongest", first=f"<b>{first}</b>",
-                 ch=", ".join(best.first_channels[:3]), peak=f"<b>{peak}</b>",
+                 ch=self._named(best.first_channels[:3]), peak=f"<b>{peak}</b>",
                  v=f"{best.peak_index:.1f}") + marks)
 
     # -- moving -----------------------------------------------------------------------------

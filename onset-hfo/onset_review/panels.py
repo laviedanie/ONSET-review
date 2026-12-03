@@ -52,6 +52,7 @@ HEADERS = {
     "judged": "Judged",
     "rank": "#",
     "channel": "Channel",
+    "group": "Group",
     "n_events": "Events",
     "rate_per_min": "Rate /min",
     "rate_ci_low": "95% low",
@@ -513,6 +514,8 @@ class FindingsPanel(QWidget):
             (lambda p: f"{p['judged']} of {p['total']}" if p else "—")(
                 progress.get(str(ch)))
             for ch in frame["channel"]]
+        if getattr(self._session, "groups", None):
+            frame["group"] = [self._session.group_of(str(ch)) for ch in frame["channel"]]
         return frame
 
     def selected_channel(self) -> str:
@@ -556,6 +559,8 @@ class FindingsPanel(QWidget):
             # dashes is a question, not an answer.
             columns = [c for c in columns if c not in ("annotators", "reviewed", "expert_n",
                                                        "expert_rate_per_min")]
+        if not getattr(self._session, "groups", None):
+            columns = [c for c in columns if c != "group"]
         return columns
 
     @property

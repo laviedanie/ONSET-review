@@ -661,6 +661,12 @@ class PreprocessConfig:
     #: positions; a grid of more than `LAPLACIAN_STRIP_MAX` contacts with no
     #: columns and no positions is left as recorded rather than guessed at.
     grid_columns: tuple[tuple[str, int], ...] = ()
+    #: Which electrode each contact is on, when the names do not say:
+    #: ``(("A3", "Occipital"), ("A4", "Occipital"), …)``. The bipolar, per-group
+    #: average and Laplacian montages pair and average only within a group, and
+    #: the tables show it. Empty -- the default -- reads the group from the
+    #: name's leading letters, as before. See `onset_hfo.groups`.
+    groups: tuple[tuple[str, str], ...] = ()
 
     # -- artifact annotation ----------------------------------------------------
     #: Mark seconds where broadband high-frequency power rises across the

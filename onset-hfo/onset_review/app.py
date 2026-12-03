@@ -65,6 +65,19 @@ def build_parser() -> argparse.ArgumentParser:
                         help="with --open and --no-confirm: assume every "
                              "channel is this type. State it; do not let a "
                              "clinical export's own answer stand by default.")
+    parser.add_argument("--montage", default=None,
+                        choices=["bipolar", "av", "average", "sd", "laplacian", "shaft",
+                                 "median", "none"],
+                        help="the montage, chosen in the import dialog otherwise: "
+                             "bipolar (the default), av (common average), sd "
+                             "(source derivation: each contact minus its neighbours), "
+                             "shaft (each electrode's own average), median, none")
+    parser.add_argument("--groups", default=None, metavar="FILE_OR_RANGES",
+                        help="which contacts are on which electrode: a CSV with "
+                             "channel,group columns, or ranges such as "
+                             "'A3-A10=Occipital;A11-A20=Temporal'. A file named "
+                             "<recording>_groups.csv beside the recording is read "
+                             "without this flag.")
     parser.add_argument("--no-confirm", action="store_true",
                         help="with --open: skip the channel-confirmation "
                              "dialog. For scripted runs only — nothing then "
@@ -155,7 +168,8 @@ def _request_from(args) -> object:
         return ReviewRequest(
             dataset="", subject=args.subject or _safe_label(args.open_path),
             path=args.open_path, line_freq=float(args.line_freq),
-            channel_types=_channel_types(args), **common)
+            channel_types=_channel_types(args),
+            preprocess=_preprocess_from(args), **common)
 
     return ReviewRequest(dataset=args.dataset, subject=args.subject, **common)
 
@@ -354,6 +368,44 @@ def _finish(code: int) -> int:
     return finish(code)
 
 
+_MONTAGE_KEYS = {"av": "average", "sd": "laplacian"}
+
+
+def _groups_from(args, path) -> dict[str, str]:
+    """`--groups` as a table, or the table kept beside the recording."""
+    from onset_hfo.groups import find_groups_file, parse_ranges, read_groups_file
+    from onset_hfo.io import channel_overview, clean_contact_names
+
+    given = getattr(args, "groups", None)
+    found = None if given else find_groups_file(path)
+    if not (given or found):
+        return {}
+    names = [str(n) for n in channel_overview(path)["name"]]
+    cleaned = clean_contact_names(names)
+    names = [cleaned.get(n, n) for n in names]
+    if given:
+        if Path(given).is_file():
+            return read_groups_file(given, names)
+        return parse_ranges(given, names)
+    return read_groups_file(found, names)
+
+
+def _preprocess_from(args):
+    """The montage and groups from the flags, or None for the defaults."""
+    from onset_hfo.config import PreprocessConfig
+
+    montage = _MONTAGE_KEYS.get(args.montage or "bipolar", args.montage or "bipolar")
+    groups = _groups_from(args, args.open_path) if args.open_path is not None else {}
+    if montage == "bipolar" and not groups:
+        return None
+    return PreprocessConfig(
+        # Named only when the two older flags cannot say it, as the Signal
+        # page does, so the panel opens on exactly this choice.
+        reference=montage if montage in ("median", "shaft", "laplacian") else None,
+        bipolar=montage == "bipolar", average_reference=montage == "average",
+        groups=tuple(sorted(groups.items())))
+
+
 def _prefill(dialog, args) -> None:
     """Carry the flags into the import dialog, so they are a head start.
 
@@ -363,6 +415,18 @@ def _prefill(dialog, args) -> None:
     """
     dialog.t_start.setValue(float(args.window[0]))
     dialog.t_stop.setValue(float(args.window[1]))
+    if getattr(args, "montage", None):
+        dialog.set_montage(args.montage)
+    if getattr(args, "groups", None) and dialog.table is not None:
+        try:
+            if Path(args.groups).is_file():
+                from onset_hfo.groups import read_groups_file
+
+                dialog.set_groups(read_groups_file(args.groups, dialog.contact_names()))
+            else:
+                dialog.set_group_ranges(args.groups)
+        except (OSError, ValueError) as problem:
+            print(f"--groups: {problem}", file=sys.stderr)
     for index in range(dialog.line_freq.count()):
         if float(dialog.line_freq.itemData(index)) == float(args.line_freq):
             dialog.line_freq.setCurrentIndex(index)

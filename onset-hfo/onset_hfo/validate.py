@@ -103,12 +103,13 @@ def validate_events(events: list[Event], prep: Prepared,
         e.reject_reason = None
     if getattr(prep, "modality", "ieeg") == "eeg":
         reject_concurrent(events, len(prep.ch_names), cfg.scalp_max_concurrent_fraction)
-    flag_events(events, cfg, intracranial=getattr(prep, "modality", "ieeg") == "ieeg")
+    flag_events(events, cfg, intracranial=getattr(prep, "modality", "ieeg") == "ieeg",
+                groups=getattr(prep, "groups", None))
     return events
 
 
 def flag_events(events: list[Event], cfg: ValidationConfig | None = None,
-                intracranial: bool = True) -> list[Event]:
+                intracranial: bool = True, groups: dict | None = None) -> list[Event]:
     """Mark accepted HFOs a reader should look at before counting. See `FLAGS`.
 
     Nothing is rejected here and no rate changes. Both conditions are as
@@ -132,7 +133,7 @@ def flag_events(events: list[Event], cfg: ValidationConfig | None = None,
     for e in hfos:
         by_detector.setdefault(e.detector, []).append(e)
     for group in by_detector.values():
-        shafts = np.array([_shaft_of(str(e.channel).split("-")[0]) for e in group])
+        shafts = np.array([_shaft_of(str(e.channel).split("-")[0], groups) for e in group])
         n_others = len(set(shafts)) - 1
         if n_others < cfg.multichannel_min_electrodes:
             continue

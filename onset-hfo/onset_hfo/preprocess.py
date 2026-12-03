@@ -84,6 +84,9 @@ class Prepared:
     #: -- a gap or a dropout in the file. Their rows are zeros, not signal,
     #: and the data-quality stage sets them aside as `non_finite`.
     non_finite: list[str] = field(default_factory=list)
+    #: Contact -> electrode group, as the reviewer gave them (empty when the
+    #: names' letters are the groups). See `onset_hfo.groups`.
+    groups: dict[str, str] = field(default_factory=dict)
 
     @property
     def duration(self) -> float:
@@ -145,7 +148,7 @@ def _is_brain_channel(name: str, ch_type: str) -> bool:
 
 
 def bipolar_pairs(ch_names: list[str], exclude: set[str] | None = None,
-                  grid_columns=()) -> list[tuple[str, str]]:
+                  grid_columns=(), groups: dict | None = None) -> list[tuple[str, str]]:
     """Consecutive contacts on the same electrode, e.g. ``("AD1", "AD2")``.
 
     Both contacts must be present and neither may be excluded, so a bad
@@ -157,11 +160,12 @@ def bipolar_pairs(ch_names: list[str], exclude: set[str] | None = None,
     8-wide grid `G8` and `G9` are numbered consecutively and lie a whole grid
     apart.
     """
-    return bipolar_plan(ch_names, exclude, grid_columns)[0]
+    return bipolar_plan(ch_names, exclude, grid_columns, groups)[0]
 
 
 def bipolar_plan(ch_names: list[str], exclude: set[str] | None = None,
-                 grid_columns=()) -> tuple[list[tuple[str, str]], dict[str, str], list[str]]:
+                 grid_columns=(), groups: dict | None = None
+                 ) -> tuple[list[tuple[str, str]], dict[str, str], list[str]]:
     """The pairs, the contacts left out of every pair and why, and warnings.
 
     A contact in no pair is not analysed under a bipolar montage. That used
@@ -170,17 +174,22 @@ def bipolar_plan(ch_names: list[str], exclude: set[str] | None = None,
     neighbour. Each is returned here with its reason so the steps can name
     it. The warnings are about pairs that *were* formed and may not be
     neighbours: a lead long enough to be a grid, with no columns given.
+
+    `groups` (contact -> electrode, `onset_hfo.groups`) overrides the name's
+    letters: contacts are paired only within their own group.
     """
+    from onset_hfo.groups import lead_of
+
     exclude = exclude or set()
     columns = {str(k).upper(): int(v) for k, v in (grid_columns or ())}
     by_lead: dict[str, dict[int, str]] = {}
     left_out: dict[str, str] = {}
     for name in ch_names:
-        m = _CONTACT_RE.match(name)
-        if not m:
+        found = lead_of(name, groups)
+        if not found:
             left_out[name] = "its name is not letters followed by a contact number"
             continue
-        lead, number = by_lead.setdefault(m.group(1), {}), int(m.group(2))
+        lead, number = by_lead.setdefault(found[0], {}), int(found[1])
         if number in lead:
             left_out[name] = f"it has the same number as {lead[number]}"
             continue
@@ -252,7 +261,13 @@ def effective_reference(cfg: PreprocessConfig) -> str:
     return "bipolar" if cfg.bipolar else "average" if cfg.average_reference else "none"
 
 
-def _shaft_of(name: str) -> str:
+def _shaft_of(name: str, groups: dict | None = None) -> str:
+    if groups:
+        from onset_hfo.groups import lead_of
+
+        found = lead_of(name, groups)
+        if found:
+            return str(found[0]).upper()
     m = _CONTACT_RE.match(name)
     return m.group(1).upper() if m else name.upper()
 
@@ -283,7 +298,8 @@ def parse_grid_columns(text: str) -> tuple[tuple[str, int], ...]:
 
 
 def laplacian_neighbours(names: list[str], positions: dict | None = None,
-                         grid_columns=(), source: dict | None = None
+                         grid_columns=(), source: dict | None = None,
+                         groups: dict | None = None
                          ) -> tuple[dict[str, list[str]], list[str]]:
     """Each contact's neighbours on its own lead, and what was done per lead.
 
@@ -296,10 +312,12 @@ def laplacian_neighbours(names: list[str], positions: dict | None = None,
     `source` names where a contact's position came from, for the notes."""
     columns = {str(k).upper(): int(v) for k, v in (grid_columns or ())}
     leads: dict[str, dict[int, str]] = {}
+    from onset_hfo.groups import lead_of
+
     for name in names:
-        m = _CONTACT_RE.match(name)
-        if m:
-            leads.setdefault(m.group(1).upper(), {})[int(m.group(2))] = name
+        found = lead_of(name, groups)
+        if found:
+            leads.setdefault(str(found[0]).upper(), {})[int(found[1])] = name
     placed = {str(k).upper(): v for k, v in (positions or {}).items()}
     source = {str(k).upper(): v for k, v in (source or {}).items()}
     out: dict[str, list[str]] = {}
@@ -1036,6 +1054,16 @@ def prepare(rec: Recording, cfg: PreprocessConfig | None = None, verbose: bool =
 
     # 4. montage ----------------------------------------------------------
     scheme = effective_reference(cfg)
+    # Which electrode each contact is on, when the reviewer said: pairs and
+    # averages never cross from one group to the next.
+    groups = {str(k): str(v) for k, v in (getattr(cfg, "groups", ()) or ())}
+    if groups:
+        in_use = {groups[n] for n in names if n in groups}
+        unnamed = [n for n in names if n not in groups]
+        steps.append(f"electrode groups given by the reviewer: {len(in_use)} group(s) "
+                     f"({', '.join(sorted(in_use))})"
+                     + (f"; {len(unnamed)} contact(s) with no group keep their name's "
+                        f"letters as their group" if unnamed else ""))
     if kind.key.startswith("meg") and scheme != "none":
         steps.append(f"MEG sensors are not re-referenced: the {scheme} reference does not "
                      "apply to them, so each sensor is analysed as recorded")
@@ -1053,7 +1081,7 @@ def prepare(rec: Recording, cfg: PreprocessConfig | None = None, verbose: bool =
             pairs = double_banana_pairs(names)
         else:
             pairs, left_out, pair_warnings = bipolar_plan(
-                names, exclude=set(), grid_columns=cfg.grid_columns)
+                names, exclude=set(), grid_columns=cfg.grid_columns, groups=groups)
             steps.extend(f"WARNING: {text}" for text in pair_warnings)
             if pairs and left_out:
                 shown = "; ".join(f"{name} ({why})"
@@ -1105,7 +1133,7 @@ def prepare(rec: Recording, cfg: PreprocessConfig | None = None, verbose: bool =
     elif scheme == "shaft" and len(names) > 1:
         shafts: dict[str, list[int]] = {}
         for i, name in enumerate(names):
-            shafts.setdefault(_shaft_of(name), []).append(i)
+            shafts.setdefault(_shaft_of(name, groups), []).append(i)
         referenced = data.copy()
         lonely = 0
         for members in shafts.values():
@@ -1130,7 +1158,8 @@ def prepare(rec: Recording, cfg: PreprocessConfig | None = None, verbose: bool =
         located.update(given)      # the reader's file over the recording's own
         neighbours, how = laplacian_neighbours(
             names, located or None, cfg.grid_columns,
-            source={n: positions_from for n in given} if positions_from else None)
+            source={n: positions_from for n in given} if positions_from else None,
+            groups=groups)
         idx = {n: i for i, n in enumerate(names)}
         referenced = data.copy()
         for name, near in neighbours.items():
@@ -1159,7 +1188,8 @@ def prepare(rec: Recording, cfg: PreprocessConfig | None = None, verbose: bool =
                         sfreq=float(raw.info["sfreq"]), t_offset=rec.t_offset, montage=montage,
                         line_freq=float(line_freq),
                         pairs=pairs, steps=steps, recording=rec, annotations=annotations,
-                        ica=ica_record, modality=kind.key, unit=kind.unit)
+                        ica=ica_record, modality=kind.key, unit=kind.unit,
+                        groups=groups)
     if verbose:
         print(f"[onset-hfo] preprocessed: {prepared.n_channels} {montage} channels, "
               f"{prepared.duration:.1f} s @ {prepared.sfreq:g} Hz")

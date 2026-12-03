@@ -1291,3 +1291,77 @@ def add_language_menu(menu, host=None) -> None:
         act.setData(code)
         group.addAction(act)
         act.triggered.connect(lambda _=False, c=code: set_language(c))
+
+
+# -- electrode groups and the montage chosen on opening (import dialog) ------------------
+TR.update({
+    "Montage": ("Монтаж", "Монтаж"),
+    "Bipolar — each contact minus its neighbour (recommended for HFOs)":
+        ("Биполярный — каждый контакт минус соседний (рекомендуется для HFO)",
+         "Биполярлы — әр контакт минус көршісі (HFO үшін ұсынылады)"),
+    "Average (AV) — each contact minus the mean of all contacts":
+        ("Средний (AV) — каждый контакт минус среднее всех контактов",
+         "Орташа (AV) — әр контакт минус барлық контактілердің орташасы"),
+    "Source derivation (SD) — each contact minus its neighbours' mean":
+        ("Source derivation (SD) — каждый контакт минус среднее соседей",
+         "Source derivation (SD) — әр контакт минус көршілерінің орташасы"),
+    "Electrode average — each contact minus the mean of its own group":
+        ("Среднее по электроду — каждый контакт минус среднее своей группы",
+         "Электрод бойынша орташа — әр контакт минус өз тобының орташасы"),
+    "Common median — the average's robust version":
+        ("Общая медиана — устойчивый вариант среднего",
+         "Ортақ медиана — орташаның тұрақты нұсқасы"),
+    "As recorded — the amplifier's own reference":
+        ("Как записано — референс усилителя",
+         "Жазылғандай — күшейткіштің өз референсі"),
+    "How each channel is referenced before anything is detected. Bipolar is what the HFO "
+    "detectors were measured on; AV and SD are the montages of the clinical reading. It can "
+    "be changed later on the Signal page.":
+        ("Как каждый канал пересчитывается до поиска событий. Детекторы HFO проверены на "
+         "биполярном монтаже; AV и SD — монтажи клинического просмотра. Можно сменить позже "
+         "на странице «Сигнал».",
+         "Оқиғаларды іздеу алдында әр арна қалай есептеледі. HFO детекторлары биполярлы "
+         "монтажда тексерілген; AV және SD — клиникалық қараудың монтаждары. Кейін «Сигнал» "
+         "бетінде өзгертуге болады."),
+    "Group (electrode)": ("Группа (электрод)", "Топ (электрод)"),
+    "Electrode groups…": ("Группы электродов…", "Электрод топтары…"),
+    "Electrode groups": ("Группы электродов", "Электрод топтары"),
+    "Load table…": ("Загрузить таблицу…", "Кестені жүктеу…"),
+    "Save table…": ("Сохранить таблицу…", "Кестені сақтау…"),
+    "One electrode per line: contacts, then = and the group's name.":
+        ("Один электрод на строку: контакты, затем = и название группы.",
+         "Бір жолға бір электрод: контактілер, содан кейін = және топ атауы."),
+    "Contacts not listed take their name's letters as their group.":
+        ("Контакты, которых нет в списке, получают группу по буквам своего названия.",
+         "Тізімде жоқ контактілер тобын атауындағы әріптерден алады."),
+    "Say which contacts are on which electrode, as ranges: A3-A10 = Occipital. Needed when "
+    "every contact has the same letters (A1…A64), or the montage would pair contacts across "
+    "electrodes.":
+        ("Укажите, какие контакты на каком электроде, диапазонами: A3-A10 = Затылочный. Нужно, "
+         "когда у всех контактов одинаковые буквы (A1…A64), иначе монтаж объединит контакты "
+         "разных электродов.",
+         "Қай контакт қай электродта екенін ауқыммен көрсетіңіз: A3-A10 = Шүйде. Барлық "
+         "контактілердің әріптері бірдей болса (A1…A64) қажет, әйтпесе монтаж әр түрлі "
+         "электродтардың контактілерін біріктіреді."),
+    "Group": ("Группа", "Топ"),
+    ", so nothing says where one electrode ends and the next begins. Use":
+        (", поэтому неизвестно, где кончается один электрод и начинается другой. Укажите",
+         ", сондықтан бір электрод қай жерде аяқталып, келесісі басталатыны белгісіз. "
+         "Көрсетіңіз:"),
+})
+PATTERNS.extend([
+    (re.compile(r"^(?P<n>\d+) electrode group\(s\)$"),
+     "Групп электродов: {n}", "Электрод топтары: {n}"),
+    (re.compile(r"^\(from (?P<f>[^)]+)\): (?P<g>.+)\. Contacts are paired and averaged only "
+                r"within their group\.$"),
+     "(из файла {f}): {g}. Контакты объединяются в пары и усредняются только внутри своей группы.",
+     "({f} файлынан): {g}. Контактілер тек өз тобы ішінде жұпталады және орташаланады."),
+    (re.compile(r"^: (?P<g>.+)\. Contacts are paired and averaged only within their group\.$"),
+     ": {g}. Контакты объединяются в пары и усредняются только внутри своей группы.",
+     ": {g}. Контактілер тек өз тобы ішінде жұпталады және орташаланады."),
+    (re.compile(r"^All (?P<n>\d+) contacts are named (?P<l>\S+?)…$"),
+     "Все {n} контактов называются {l}…", "Барлық {n} контакт {l}… деп аталады"),
+    (re.compile(r"^\((?P<ex>[^)]+)\) or neighbouring contacts of two electrodes will be paired\.$"),
+     "({ex}), иначе соседние контакты двух разных электродов попадут в одну пару.",
+     "({ex}), әйтпесе екі түрлі электродтың көрші контактілері бір жұпқа түседі."),
+])

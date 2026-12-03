@@ -331,8 +331,14 @@ def _picks(raw, channel_types: dict[str, str] | None) -> tuple[list[int], list[s
     wanted = ("seeg", "ecog") if any(t in ("seeg", "ecog") for t in types.values()) \
         else SCANNED_TYPES
     bads = set(raw.info.get("bads") or [])
+    from onset_hfo.io import service_channel
+
+    # An amplifier's service inputs (BP, DC, E, ECG...) are left out unless
+    # the reviewer typed one as a contact on purpose.
+    stated = set(channel_types or {})
     keep = [i for i, name in enumerate(raw.ch_names)
-            if types[name] in wanted and name not in bads]
+            if types[name] in wanted and name not in bads
+            and (name in stated or not service_channel(name))]
     return keep, [raw.ch_names[i] for i in keep]
 
 
